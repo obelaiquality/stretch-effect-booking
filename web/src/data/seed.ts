@@ -1,7 +1,7 @@
 // Deterministic synthetic demo data, generated relative to the current date at first load.
 // Everything here is made up. Emails are @example.com.
 import type {
-  AuditEntry, Booking, BusyBlock, CalendarConnection, ConnectorGrant, LedgerEntry, Package, PackRequest, Settings, User,
+  AuditEntry, Booking, BusyBlock, CalendarConnection, ConnectorGrant, LedgerEntry, Package, PackRequest, PaymentEvent, Settings, User,
 } from '../domain/types';
 import { addDays, localDayKeyMs, localToUtc, weekdayOf } from '../domain/slots';
 
@@ -9,8 +9,43 @@ export interface StoredUser extends User {
   passwordHash: string;
 }
 
+/** What the demo stores per member. Status is derived on read (lapsed, member price): see demoApi `membershipOf`. */
+export interface StoredMembership {
+  status: 'pending' | 'active' | 'cancelled' | 'attention';
+  paidUntil?: string;
+  startedAt?: string;
+  renews: boolean;
+  paidMonths: number;
+  cardLast4?: string;
+  lastFailureAt?: string;
+  /** Provider limit: one card-update email per 24 h. */
+  lastCardLinkAt?: string;
+}
+
+export interface StoredCheckout {
+  reference: string;
+  userId: string;
+  kind: 'pack' | 'membership';
+  packRequestId?: string;
+  /** Rand, fixed when the checkout starts (never read from the caller). */
+  amountZar: number;
+  description: string;
+  status: 'pending' | 'success' | 'failed';
+  createdAt: string;
+  completedAt?: string;
+}
+
+export interface StoredOffers {
+  optedIn: boolean;
+  optInAt?: string;
+  source?: string;
+  version?: string;
+  optOutAt?: string;
+}
+
 export interface DemoState {
-  version: 1;
+  /** 2: payments and membership added. An older stored version is thrown away and re-seeded. */
+  version: 2;
   seq: number;
   users: StoredUser[];
   ledger: LedgerEntry[];
@@ -28,6 +63,14 @@ export interface DemoState {
   callLog: Array<{ at: number; write: boolean }>;
   /** ms timestamp until which a new ChatGPT connection may be approved */
   pairingUntil?: number;
+  /** userId -> membership */
+  memberships: Record<string, StoredMembership>;
+  checkouts: StoredCheckout[];
+  paymentEvents: PaymentEvent[];
+  /** userId -> offers consent proof */
+  offers: Record<string, StoredOffers>;
+  /** Owner settings (example values; the real ones are Ivan's decision). */
+  payment: { discountPercent: number; memberPriceAfterPaidMonths: number };
 }
 
 /** SHA-256 hex of "tse-demo:" + password. The live server uses Argon2id; this is a demo. */
@@ -251,8 +294,26 @@ export function buildSeed(nowMs: number = Date.now()): DemoState {
     aud(24 * 31, 'get_schedule', { date: addDays(today, -31) }, 'Schedule for that day: 2 sessions', 'ok', 'g_old'),
   ].sort((a, b) => b.at.localeCompare(a.at));
 
+  // ---- Membership: one synthetic active member. Thandi (the demo client) stays a non-member so the join flow can be shown.
+  const memberSince = nowMs - 62 * 86400000;
+  const memberships: DemoState['memberships'] = {
+    u_sipho: {
+      status: 'active', startedAt: iso(memberSince), paidUntil: iso(nowMs + 9 * 86400000), renews: true, paidMonths: 3, cardLast4: '4242',
+    },
+  };
+  const offers: DemoState['offers'] = {
+    u_sipho: { optedIn: true, optInAt: iso(memberSince), source: 'membership_checkout', version: 'v1' },
+  };
+  const paymentEvents: PaymentEvent[] = [
+    { id: nid('pe'), type: 'charge.success', reference: 'se_demo_renewal_2', userId: 'u_sipho', amountZar: 80, outcome: 'applied', note: 'Renewal 3 of the example membership', receivedAt: iso(nowMs - 21 * 86400000) },
+    { id: nid('pe'), type: 'charge.success', reference: 'se_demo_renewal_1', userId: 'u_sipho', amountZar: 80, outcome: 'applied', note: 'Renewal 2 of the example membership', receivedAt: iso(nowMs - 51 * 86400000) },
+    { id: nid('pe'), type: 'charge.success', reference: 'se_demo_first', userId: 'u_sipho', amountZar: 80, outcome: 'applied', note: 'First membership payment', receivedAt: iso(memberSince) },
+  ];
+
   return {
-    version: 1, seq, users, ledger, bookings, packRequests,
+    version: 2, memberships, checkouts: [], paymentEvents, offers,
+    payment: { discountPercent: 10, memberPriceAfterPaidMonths: 1 },
+    seq, users, ledger, bookings, packRequests,
     packages: JSON.parse(JSON.stringify(DEFAULT_PACKAGES)), settings, google,
     calendar: { connected: true, accountEmail: 'ivan@example.com', calendarId: 'primary', lastSyncAt: iso(nowMs - 600000), mode: 'demo' },
     grants, audit, idem: {}, callLog: [],
