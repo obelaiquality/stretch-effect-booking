@@ -8,8 +8,13 @@ import type {
   CalendarConnection,
   ClientSummary,
   ConnectorGrant,
+  CheckoutStart,
   LedgerEntry,
+  MemberSummary,
+  Membership,
   Package,
+  PaymentConfig,
+  PaymentEvent,
   PackRequest,
   Settings,
   Slot,
@@ -91,6 +96,31 @@ export interface Api {
   adminPairing(): Promise<PairingWindow>;
   adminOpenPairing(): Promise<PairingWindow>;
   adminClosePairing(): Promise<PairingWindow>;
+
+  // ---- Payments and membership (docs/PAYMENTS.md). The server computes every amount; the browser never sends one.
+  paymentConfig(): Promise<PaymentConfig>;
+  myMembership(): Promise<Membership>;
+  /** Creates an online pack request at the server price (member price when it applies) and returns the payment page. */
+  startPackCheckout(packageId: string): Promise<CheckoutStart>;
+  /** acceptTerms must be true (ECTA review step). offersOptIn is the separate, unticked offers box. */
+  startMembershipCheckout(input: { acceptTerms: boolean; offersOptIn: boolean }): Promise<CheckoutStart>;
+  /** Stops renewal. The member keeps access until paidUntil. */
+  cancelMembership(): Promise<Membership>;
+  /** Link to the provider's page where the member replaces the card. */
+  membershipCardUpdateLink(): Promise<{ url: string }>;
+  setOffersOptIn(optIn: boolean): Promise<Membership>;
+  adminMembers(): Promise<MemberSummary[]>;
+  /** Emails the member the card-update link (provider limit: once per 24 h). */
+  adminSendCardUpdateLink(userId: string): Promise<void>;
+  adminPaymentEvents(limit?: number): Promise<PaymentEvent[]>;
+  adminUpdatePaymentSettings(patch: { discountPercent?: number; memberPriceAfterPaidMonths?: number }): Promise<PaymentConfig>;
+
+  // ---- Demo only: the simulated payment page and renewals (no money moves).
+  demoCheckout?(reference: string): Promise<{ reference: string; kind: 'pack' | 'membership'; description: string; amountZar: number; status: 'pending' | 'success' | 'failed' }>;
+  /** Simulates the provider's webhook for this checkout. Returns the in-app path to go back to. */
+  demoCompleteCheckout?(reference: string, outcome: 'success' | 'failed'): Promise<{ returnTo: string }>;
+  /** Simulates the next monthly charge for a member. */
+  demoRenewal?(userId: string, outcome: 'success' | 'failed'): Promise<Membership>;
 
   // ---- Demo only: run an MCP tool the same way ChatGPT would (simulation page).
   demoCallTool?(tool: string, args: Record<string, unknown>): Promise<McpCallResult>;

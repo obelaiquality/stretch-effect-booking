@@ -38,6 +38,8 @@ export interface Package {
   sessions: number;
   priceZar: number;
   note?: string;
+  /** Price for a member while the member price applies. Server-computed from the discount setting. */
+  memberPriceZar?: number;
 }
 
 export type PackRequestStatus = 'pending' | 'paid' | 'cancelled';
@@ -52,6 +54,8 @@ export interface PackRequest {
   createdAt: string;
   paidAt?: string;
   paymentReference?: string;
+  /** 'manual' = EFT or card at the studio, owner marks it paid. 'online' = paid through the payment page. */
+  payMethod?: 'manual' | 'online';
 }
 
 export type BookingStatus = 'confirmed' | 'cancelled' | 'completed' | 'no_show';
@@ -166,4 +170,81 @@ export class ApiError extends Error {
   ) {
     super(message);
   }
+}
+
+// ---------- Payments and membership (Paystack). Spec: docs/PAYMENTS.md ----------
+
+/** none: never joined. pending: checkout started, not paid. active: paid, renews. cancelled: renewal stopped (member until paidUntil).
+ *  attention: the last renewal charge failed, card update needed. lapsed: paidUntil passed. */
+export type MembershipStatus = 'none' | 'pending' | 'active' | 'cancelled' | 'attention' | 'lapsed';
+
+export interface Membership {
+  status: MembershipStatus;
+  /** Monthly price in rand (example R80). */
+  priceZar: number;
+  /** Member while now < paidUntil. Never a plain on/off flag. */
+  paidUntil?: string;
+  startedAt?: string;
+  /** false after the member cancels: access stays to paidUntil. */
+  renews: boolean;
+  /** Number of successful monthly charges. */
+  paidMonths: number;
+  /** Server-computed: member now, and the join rule (memberPriceAfterPaidMonths) is met. */
+  memberPriceActive: boolean;
+  cardLast4?: string;
+  lastFailureAt?: string;
+  /** Separate, unticked consent for offer emails (POPIA s69). Never required for membership. */
+  offersOptIn: boolean;
+  offersOptInAt?: string;
+}
+
+export interface BusinessDetails {
+  name: string;
+  email: string;
+  phone: string;
+  address: string;
+}
+
+export interface PaymentConfig {
+  /** false: the site shows only the manual (EFT / pay at studio) route. */
+  onlinePayments: boolean;
+  /** demo: simulated payment page, no money moves. test: Paystack test keys. live: real money. */
+  mode: 'demo' | 'test' | 'live';
+  membership: {
+    enabled: boolean;
+    priceZar: number;
+    /** Member discount on packs, percent 0..50 (example 10). */
+    discountPercent: number;
+    /** Successful monthly charges before the member price applies (join-buy-cancel control). 1 = from the first payment. */
+    memberPriceAfterPaidMonths: number;
+  };
+  /** ECTA s43: shown before payment. */
+  business: BusinessDetails;
+  /** Exact text of the offers consent box, and its version. Stored with each opt-in. */
+  offersConsentText: string;
+  offersConsentVersion: string;
+}
+
+export interface CheckoutStart {
+  /** Live/test: the Paystack hosted payment page. Demo: "#/demo-checkout/<reference>". Redirect the browser here. */
+  checkoutUrl: string;
+  reference: string;
+}
+
+export interface MemberSummary {
+  user: User;
+  membership: Membership;
+}
+
+export interface PaymentEvent {
+  id: string;
+  /** e.g. charge.success, invoice.payment_failed, subscription.disable, demo.checkout */
+  type: string;
+  reference?: string;
+  userId?: string;
+  amountZar?: number;
+  /** applied | duplicate | ignored | rejected */
+  outcome: 'applied' | 'duplicate' | 'ignored' | 'rejected';
+  note?: string;
+  receivedAt: string;
 }
