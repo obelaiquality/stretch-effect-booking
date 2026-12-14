@@ -133,6 +133,9 @@ final class PaymentApplier
             $status !== 'success' => 'Payment did not succeed (' . mb_substr(preg_replace('/[^a-z_]/', '', $status) ?? '', 0, 20) . ')',
             ($data['currency'] ?? null) !== 'ZAR' => 'Wrong currency',
             $paid !== $expected => 'Amount does not match the checkout',
+            // A renewal is the provider's own charge, so nothing of ours vouches for it. A payment link or invoice on the same customer
+            // would otherwise extend the membership. The charge must carry the membership plan.
+            $co === null && $this->settings->planCode() !== '' && self::chargePlanCode($data) !== $this->settings->planCode() => 'Charge is not for the membership plan',
             default => null,
         };
         if ($problem !== null) {
@@ -163,6 +166,21 @@ final class PaymentApplier
         }
         $this->recordEvent($eventKey, $type, $ref, $userId, $paid, 'applied', $note);
         return ['outcome' => 'applied', 'kind' => $kind, 'userId' => $userId];
+    }
+
+    /** The plan code of a verified transaction: `plan` as a string or an object, or `plan_object` (the exact shape is checked in test mode, docs/PAYMENTS.md section 8). @param array<string,mixed> $data */
+    private static function chargePlanCode(array $data): ?string
+    {
+        foreach (['plan', 'plan_object'] as $k) {
+            $v = $data[$k] ?? null;
+            if (is_array($v)) {
+                $v = $v['plan_code'] ?? null;
+            }
+            if (is_string($v) && $v !== '') {
+                return $v;
+            }
+        }
+        return null;
     }
 
     /** @param array<string,mixed> $data @param array<string,mixed>|null $m memberships row (locked) */
@@ -225,7 +243,7 @@ final class PaymentApplier
 
     /**
      * @param array<string,mixed> $data the event's data object
-     * @return array{outcome:string,notifyUserId:?string}
+     * @return array{outcome:string,notifyUserId:?string,disable?:array{code:string,token:string}}
      */
     public function applySubscriptionEvent(string $event, string $key, array $data): array
     {
@@ -241,6 +259,7 @@ final class PaymentApplier
             $userId = (string) $m['user_id'];
             $now = Time::toDb($this->db->now());
             $notify = null;
+            $disable = null;
             switch ($event) {
                 case 'subscription.create':
                     $plan = $data['plan']['plan_code'] ?? null;
@@ -259,11 +278,16 @@ final class PaymentApplier
                     }
                     $token = $data['email_token'] ?? null;
                     $cust = $data['customer']['customer_code'] ?? null;
+                    $note = 'Subscription stored';
+                    if ($m['subscription_code'] !== null && $m['subscription_code'] !== $code && $m['email_token_enc'] !== null) {
+                        // Two membership pages were paid, or the member rejoined. Only the newest subscription may keep billing: the caller switches the old one off.
+                        $disable = ['code' => (string) $m['subscription_code'], 'token' => $this->crypto->decrypt((string) $m['email_token_enc'])];
+                        $note = 'Subscription replaced, the old one is switched off. If this was a double payment, refund one month';
+                    }
                     $this->db->run(
                         'UPDATE memberships SET subscription_code = ?, email_token_enc = COALESCE(?, email_token_enc), customer_code = COALESCE(?, customer_code), updated_at = ? WHERE user_id = ?',
                         [$code, is_string($token) && $token !== '' ? $this->crypto->encrypt($token) : null, is_string($cust) && $cust !== '' ? mb_substr($cust, 0, 60) : null, $now, $userId]
                     );
-                    $note = 'Subscription stored';
                     break;
                 case 'invoice.payment_failed':
                     if (!in_array($m['status'], ['active', 'attention'], true)) {
@@ -282,7 +306,7 @@ final class PaymentApplier
                     $note = 'Renewal stopped, access stays until paid_until';
             }
             $this->recordEvent($key, $event, null, $userId, null, 'applied', $note);
-            return ['outcome' => 'applied', 'notifyUserId' => $notify];
+            return ['outcome' => 'applied', 'notifyUserId' => $notify] + ($disable === null ? [] : ['disable' => $disable]);
         });
     }
 
@@ -305,9 +329,12 @@ final class PaymentApplier
         if ($isCreate) {
             $lookups = array_reverse($lookups); // a new subscription belongs to the customer who paid, whatever code it carries
         }
+        $hasCode = is_string($sub) && $sub !== '';
         foreach ($lookups as [$col, $val]) {
             $m = $this->db->one("SELECT * FROM memberships WHERE $col = ?" . $this->db->forUpdate(), [$val]);
-            if ($m !== null) {
+            // An event for subscription X must not act on the member's newer subscription Y just because the customer is the same
+            // (a late disable of the old subscription after a rejoin would otherwise cancel the new one).
+            if ($m !== null && ($isCreate || $col === 'subscription_code' || !$hasCode || $m['subscription_code'] === null)) {
                 return $m;
             }
         }

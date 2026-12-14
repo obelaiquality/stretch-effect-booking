@@ -630,7 +630,7 @@ final class Router implements RouteHandler
     {
         $q = $this->req->query;
         $ref = ($q['reference'] ?? '') !== '' ? $q['reference'] : ($q['trxref'] ?? '');
-        return HttpResponse::redirect($this->app->payments()->handleReturn((string) $ref));
+        return HttpResponse::redirect($this->app->payments()->handleReturn((string) $ref, $this->req->ip));
     }
 
     private function paystackWebhook(): HttpResponse

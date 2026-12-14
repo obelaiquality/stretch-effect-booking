@@ -123,5 +123,8 @@ final class PaystackWebhook
         if ($r['notifyUserId'] !== null) {
             $this->payments->sendCardUpdateMail($r['notifyUserId']); // after commit; never fails the webhook
         }
+        if (isset($r['disable'])) {
+            $this->payments->disableReplaced($r['disable']['code'], $r['disable']['token']); // after commit; never fails the webhook
+        }
     }
 }

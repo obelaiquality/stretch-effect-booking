@@ -378,7 +378,7 @@ final class PaymentsOwnerTest extends PaymentsTestCase
         $out = $app->payments()->reconcile();
         $this->assertSame(0, $out['verified']);
         $this->assertCount($calls, $this->fake->calls);
-        $this->assertSame(['lapsed', 'verified', 'applied', 'abandoned', 'errors', 'differences'], array_keys($out));
+        $this->assertSame(['lapsed', 'verified', 'applied', 'abandoned', 'errors', 'differences', 'truncated'], array_keys($out));
     }
 
     public function testReconcileLogsAMemberWhoRenewsHereButNotAtTheProvider(): void

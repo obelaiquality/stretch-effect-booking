@@ -161,7 +161,7 @@ abstract class PaymentsTestCase extends TestCase
 
     protected function renew(string $ref, int $eventId, ?string $paidAt = null): HttpResponse
     {
-        $this->provider($ref, 8000, ['paid_at' => $paidAt ?? Time::iso($this->app->db()->now())]);
+        $this->provider($ref, 8000, ['paid_at' => $paidAt ?? Time::iso($this->app->db()->now()), 'plan' => ['plan_code' => self::PLAN]]);
         return $this->event('charge.success', ['id' => $eventId, 'reference' => $ref, 'customer' => ['customer_code' => 'CUS_abc']]);
     }
 

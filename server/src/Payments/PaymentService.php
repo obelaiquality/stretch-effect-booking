@@ -25,6 +25,8 @@ final class PaymentService
     public const CHECKOUTS_PER_HOUR = 10;
     public const PENDING_VERIFY_AFTER_MINUTES = 10;
     public const ABANDON_AFTER_HOURS = 24;
+    public const RETURN_PER_10_MIN = 20;
+    public const RECONCILE_BUDGET_SECONDS = 40.0;
     private const NOT_ON = 'Online payments are not switched on';
 
     private ?PaystackClient $client = null;
@@ -231,7 +233,7 @@ final class PaymentService
     // ---------- return route ----------
 
     /** The browser comes back from the payment page. Verifies with the provider, applies once, and says where to send the browser. */
-    public function handleReturn(string $reference): string
+    public function handleReturn(string $reference, string $ip = ''): string
     {
         $base = $this->config->baseUrl();
         $co = preg_match('/^se_[0-9a-f]{24}\z/', $reference) === 1
@@ -241,11 +243,11 @@ final class PaymentService
             return $base . '/#/packs?payment=failed';
         }
         $page = $co['kind'] === 'membership' ? '/#/membership' : '/#/packs';
-        return $base . $page . '?payment=' . $this->returnState($co);
+        return $base . $page . '?payment=' . $this->returnState($co, $ip);
     }
 
     /** @param array<string,mixed> $co @return 'success'|'pending'|'failed' */
-    private function returnState(array $co): string
+    private function returnState(array $co, string $ip): string
     {
         if ($co['status'] === 'success') {
             return 'success';
@@ -254,6 +256,10 @@ final class PaymentService
             return 'pending';
         }
         $ref = (string) $co['reference'];
+        // Anonymous route, one provider call per hit: a reference holder cannot burn our provider quota or the shared host's time.
+        if (!$this->limiter->hit('payment_return', $ip, self::RETURN_PER_10_MIN, 600)) {
+            return 'pending'; // the webhook or the cron settles it
+        }
         try {
             $verified = $this->client()->verify($ref);
         } catch (PaystackException) {
@@ -387,6 +393,16 @@ final class PaymentService
         }
     }
 
+    /** Best effort, after commit: switch off a subscription that a newer one replaced. The provider may say it is off already. */
+    public function disableReplaced(string $code, string $token): void
+    {
+        try {
+            $this->client()->disableSubscription($code, $token);
+        } catch (PaystackException | DomainError $e) {
+            Log::error('Paystack could not switch off a replaced subscription: ' . $e->getMessage());
+        }
+    }
+
     /** After a failed renewal: our own email with the card-update link. Never throws. */
     public function sendCardUpdateMail(string $userId): void
     {
@@ -465,9 +481,11 @@ final class PaymentService
     // ---------- cron ----------
 
     /** @return array<string,int> */
-    public function reconcile(): array
+    public function reconcile(float $budgetSeconds = self::RECONCILE_BUDGET_SECONDS): array
     {
-        $out = ['lapsed' => $this->applier->lapseExpired(), 'verified' => 0, 'applied' => 0, 'abandoned' => 0, 'errors' => 0, 'differences' => 0];
+        // Every provider call can take 8 s and the cron runs on shared hosting: stop at the budget, the next run carries on.
+        $deadline = microtime(true) + $budgetSeconds;
+        $out = ['lapsed' => $this->applier->lapseExpired(), 'verified' => 0, 'applied' => 0, 'abandoned' => 0, 'errors' => 0, 'differences' => 0, 'truncated' => 0];
         if ($this->settings->keyProblem() !== null) {
             return $out;
         }
@@ -478,6 +496,10 @@ final class PaymentService
         );
         $abandonBefore = Time::toDb($now->modify('-' . self::ABANDON_AFTER_HOURS . ' hours'));
         foreach ($due as $row) {
+            if (microtime(true) >= $deadline) {
+                $out['truncated'] = 1;
+                return $out;
+            }
             $ref = (string) $row['reference'];
             $state = 'pending';
             try {
@@ -500,6 +522,10 @@ final class PaymentService
             }
         }
         foreach ($this->db->all("SELECT user_id, subscription_code, renews FROM memberships WHERE status IN ('active','attention') AND subscription_code IS NOT NULL ORDER BY user_id LIMIT 100") as $m) {
+            if (microtime(true) >= $deadline) {
+                $out['truncated'] = 1;
+                break;
+            }
             try {
                 $remote = $this->client()->fetchSubscription((string) $m['subscription_code']);
             } catch (PaystackException) {

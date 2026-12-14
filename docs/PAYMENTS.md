@@ -30,7 +30,10 @@ Research and sources: `research/payments-subscriptions.md` (gitignored, main che
 7. Membership uses `paid_until`. A member is a member while now < `paid_until`. No on/off flag.
 8. The webhook route is the only new route without CSRF and without a session. The return route is a GET.
 9. Membership sales stay out of the ChatGPT connector (MCP tools). The ChatGPT app rules do not allow them.
-10. Secrets live only in `server/config.php`. `config.example.php` holds empty placeholders.
+10. A charge that is not one of our checkouts counts as a membership renewal only when the verified transaction carries the
+    membership plan code (`plan` or `plan_object`). A subscription event that names a subscription code acts only on the
+    member whose stored code matches. A newer `subscription.create` switches the older subscription off at the provider.
+11. Secrets live only in `server/config.php`. `config.example.php` holds empty placeholders.
     An `sk_live_` key is refused when `app.env` is `dev`.
 
 ## 3. Flows
@@ -152,3 +155,4 @@ The number 005 leaves 004 free for the AIO branch.
 5. The Starter account limit (R80,000 or R1,000,000). Register as Sole Proprietorship or Registered.
 6. Whether subscriptions work on a Starter account.
 7. How Paystack adds the reference to `callback_url`.
+8. Where the plan code sits in the verify answer of a renewal (`plan` string, `plan.plan_code` or `plan_object.plan_code`). The code accepts all three. If none matches, real renewals are rejected: check this first in test mode.
