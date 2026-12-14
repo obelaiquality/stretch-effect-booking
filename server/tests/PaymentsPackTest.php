@@ -39,6 +39,24 @@ final class PaymentsPackTest extends PaymentsTestCase
         $this->assertSame('POST', $call['method']);
     }
 
+    public function testManualRequestUsesTheMemberPriceOnlyWhileItApplies(): void
+    {
+        $r = $this->call('POST', '/api/me/packs', ['packageId' => 'five']);
+        $this->assertSame(201, $r['status']);
+        $this->assertSame(2500, $r['json']['priceZar']);
+
+        $this->becomeMember(1);
+        $r = $this->call('POST', '/api/me/packs', ['packageId' => 'five']);
+        $this->assertSame(201, $r['status']);
+        $this->assertSame(2250, $r['json']['priceZar']);
+        $this->assertSame(2250, (int) $this->row('SELECT price_zar FROM pack_requests WHERE id = ?', [$r['json']['id']])['price_zar']);
+        $this->assertArrayNotHasKey('payMethod', $r['json']);
+
+        $this->advance('+2 months');
+        $r = $this->call('POST', '/api/me/packs', ['packageId' => 'five']);
+        $this->assertSame(2500, $r['json']['priceZar']);
+    }
+
     public function testBrowserCannotChooseTheAmount(): void
     {
         $r = $this->call('POST', '/api/me/packs/checkout', ['packageId' => 'five', 'amount' => 1, 'priceZar' => 1, 'amountCents' => 100, 'price' => 1]);

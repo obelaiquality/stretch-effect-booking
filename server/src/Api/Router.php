@@ -314,7 +314,10 @@ final class Router implements RouteHandler
     private function requestPack(): HttpResponse
     {
         $u = $this->user();
-        $pack = $this->app->credits()->requestPack((string) $u['id'], (string) $this->in()->str('packageId', 1, 20));
+        $uid = (string) $u['id'];
+        // Same price as the payment page: the member price while it applies.
+        $pack = $this->app->credits()->requestPack($uid, (string) $this->in()->str('packageId', 1, 20),
+            fn (int $price): int => $this->app->payments()->priceFor($uid, $price));
         return $this->ok($pack, 201);
     }
 

@@ -117,10 +117,7 @@ final class PaymentService
         }
         $userId = (string) $user['id'];
         $this->throttle($userId);
-        $price = (int) $pkg['price_zar'];
-        if ($this->settings->memberPriceActive($this->membershipRow($userId))) {
-            $price = $this->settings->memberPrice($price);
-        }
+        $price = $this->priceFor($userId, (int) $pkg['price_zar']);
         $ref = self::newReference();
         $packRequestId = $this->db->transaction(function () use ($userId, $pkg, $price, $ref): string {
             // Reuse the pending online request for the same pack and price: pending rows must not pile up when a payment page is abandoned.
@@ -271,6 +268,12 @@ final class PaymentService
             'pending' => 'pending',
             default => 'failed',
         };
+    }
+
+    /** The price this user pays for a pack: the member price while it applies, else the list price. Online and manual requests both use it. */
+    public function priceFor(string $userId, int $priceZar): int
+    {
+        return $this->settings->memberPriceActive($this->membershipRow($userId)) ? $this->settings->memberPrice($priceZar) : $priceZar;
     }
 
     // ---------- membership ----------

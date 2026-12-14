@@ -199,7 +199,9 @@ function PacksInner() {
                         {formatDayTime(r.createdAt)} · {r.payMethod === 'online' ? 'Online payment' : 'Pay at studio'}{r.paymentReference ? ` · ${r.paymentReference}` : ''}
                       </div>
                     </div>
-                    <span className={`badge ${BADGE[r.status].cls}`}>{BADGE[r.status].label}</span>
+                    <span className={`badge ${BADGE[r.status].cls}`}>
+                      {r.status === 'pending' && r.payMethod === 'online' ? 'Not paid yet' : BADGE[r.status].label}
+                    </span>
                   </li>
                 ))}
               </ul>

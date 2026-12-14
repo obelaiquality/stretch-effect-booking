@@ -125,7 +125,8 @@ final class CreditService implements CreditServiceContract
     }
 
     /** @return array<string,mixed> */
-    public function requestPack(string $userId, string $packageId): array
+    /** @param (\Closure(int):int)|null $pricer maps the list price to the price this user pays (member price) */
+    public function requestPack(string $userId, string $packageId, ?\Closure $pricer = null): array
     {
         $pkg = $this->db->one('SELECT * FROM packages WHERE id = ? AND active = 1', [$packageId]);
         if ($pkg === null) {
@@ -137,7 +138,7 @@ final class CreditService implements CreditServiceContract
         $id = $this->db->newId();
         $this->db->run(
             "INSERT INTO pack_requests (id, user_id, package_id, sessions, price_zar, status, created_at) VALUES (?,?,?,?,?,'pending',?)",
-            [$id, $userId, $pkg['id'], $pkg['sessions'], $pkg['price_zar'], Time::toDb($this->db->now())]
+            [$id, $userId, $pkg['id'], $pkg['sessions'], $pricer === null ? (int) $pkg['price_zar'] : $pricer((int) $pkg['price_zar']), Time::toDb($this->db->now())]
         );
         return Presenter::pack($this->db->one('SELECT * FROM pack_requests WHERE id = ?', [$id]) ?? []);
     }
