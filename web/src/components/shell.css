@@ -139,7 +139,8 @@
   transform: translateY(-6.5px) rotate(-45deg);
 }
 
-@media (max-width: 900px) {
+/* 1040px: the guest header has up to six links, and they do not fit on one row below this. */
+@media (max-width: 1040px) {
   .menu-btn {
     display: inline-flex;
   }

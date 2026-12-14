@@ -38,6 +38,8 @@ jobs:
         env:
           VITE_API_MODE: demo
           VITE_BASE: /${{ github.event.repository.name }}/
+      - name: The demo must stay noindex
+        run: node scripts/check-build.mjs demo
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
           path: web/dist

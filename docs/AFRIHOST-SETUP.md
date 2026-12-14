@@ -28,8 +28,11 @@ Costs are in [COSTS.md](COSTS.md). The technical deploy detail is in
    `vendor/`, `tests/` and `.phpunit.cache`. Copy `config.example.php` to `config.php` and fill in
    the values. Set `app.env` to `live`. Generate `app.key` with
    `php -r 'echo base64_encode(random_bytes(32));'`. Set `config.php` to `chmod 600`.
-5. **Build and upload the web app.** Run `VITE_API_MODE=http npm run build` in `web/`.
-   Upload the contents of `web/dist` to `public_html/`. Copy `server/deploy/app.php` and
+5. **Build and upload the web app.** First confirm every `TODO(Ivan)` value in
+   `web/src/config/business.ts`. Then run
+   `VITE_API_MODE=http VITE_SITE_URL=https://www.<domain> npm run build` in `web/`. The build
+   prints a warning for each value that is not set or not confirmed.
+   Upload the contents of `web/dist`, including its folders, to `public_html/`. Copy `server/deploy/app.php` and
    `server/deploy/public_html.htaccess` (as `.htaccess`) into `public_html/`.
 6. **Create the tables and the owner account.** Run `php bin/migrate.php`. Then run
    `php bin/create-owner.php` interactively. The owner scans the QR code (the printed
@@ -89,7 +92,8 @@ Bronze cloud server (see COSTS.md).
 - **Backups.** Add a daily cron job that dumps the database to a file outside `public_html`
   and keep 14 days. Download a copy each month.
 - **Updates.** We deploy updates by uploading the changed files. The database changes run with
-  `bin/migrate.php`.
+  `bin/migrate.php`. Run it at once after you upload new server code.
+- **Search.** Follow [AIO-SETUP-CHECKLIST.md](AIO-SETUP-CHECKLIST.md).
 - **Security.** The owner can revoke the ChatGPT connection at any time on the ChatGPT page.
   To turn the connector off completely, set `connector.enabled` to `false` in `config.php`.
 - **POPIA.** The site stores client names, emails, phone numbers and booking history. Publish a

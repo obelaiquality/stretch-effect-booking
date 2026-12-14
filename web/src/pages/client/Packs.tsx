@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../data/api';
+import { IS_DEMO } from '../../config/site';
 import { ApiError, type Package, type PackRequest } from '../../domain/types';
 import { formatDayTime } from '../../lib/format';
 import ClientFrame from '../../components/ClientFrame';
@@ -72,7 +73,7 @@ function PacksInner() {
       <PageHeader title="Load sessions" />
       <div className="tse-stack rise">
         <div className="row">
-          <span className="badge">Example prices for the demo</span>
+          {IS_DEMO && <span className="badge">Example prices for the demo</span>}
           <span className="small muted">Your first session is 50% off (R275).</span>
         </div>
         <div className="tse-packs">
