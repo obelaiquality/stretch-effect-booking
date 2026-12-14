@@ -72,7 +72,7 @@ final class PaystackClient
         $json = null;
         if ($body !== null) {
             $headers['Content-Type'] = 'application/json';
-            $json = json_encode($body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+            $json = $body === [] ? '{}' : json_encode($body, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
         }
         try {
             $res = $this->transport->request($method, self::BASE . $path, $headers, $json);

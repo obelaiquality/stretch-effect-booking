@@ -51,7 +51,8 @@ final class FakePaystackTransport implements HttpTransport
             return $this->failManage ? $this->fail(500) : ['status' => 200, 'body' => json_encode(['status' => true, 'message' => 'Email successfully sent'])];
         }
         if ($method === 'GET' && preg_match('#^/subscription/([^/]+)$#', $path, $m)) {
-            return isset($this->subscriptions[$m[1]]) ? $this->ok($this->subscriptions[$m[1]]) : $this->fail(404);
+            $code = rawurldecode($m[1]);
+            return isset($this->subscriptions[$code]) ? $this->ok($this->subscriptions[$code]) : $this->fail(404);
         }
         return $this->fail(404);
     }

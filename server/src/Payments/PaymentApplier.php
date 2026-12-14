@@ -287,36 +287,39 @@ final class PaymentApplier
     }
 
     /**
-     * Match by subscription code, then customer code. subscription.create can arrive before the first charge: then the
+     * Match by subscription code, then customer code (the other way round for subscription.create). It can arrive before the first charge: then the
      * customer's email decides, but only for a user who started a membership checkout.
      * @param array<string,mixed> $data @return array<string,mixed>|null memberships row (locked)
      */
-    private function findMembership(array $data, bool $byEmail): ?array
+    private function findMembership(array $data, bool $isCreate): ?array
     {
-        $lock = $this->db->forUpdate();
         $sub = $data['subscription_code'] ?? ($data['subscription']['subscription_code'] ?? null);
-        if (is_string($sub) && $sub !== '') {
-            $m = $this->db->one('SELECT * FROM memberships WHERE subscription_code = ?' . $lock, [$sub]);
-            if ($m !== null) {
-                return $m;
-            }
-        }
         $cust = $data['customer']['customer_code'] ?? null;
+        $lookups = [];
+        if (is_string($sub) && $sub !== '') {
+            $lookups[] = ['subscription_code', $sub];
+        }
         if (is_string($cust) && $cust !== '') {
-            $m = $this->db->one('SELECT * FROM memberships WHERE customer_code = ?' . $lock, [$cust]);
+            $lookups[] = ['customer_code', $cust];
+        }
+        if ($isCreate) {
+            $lookups = array_reverse($lookups); // a new subscription belongs to the customer who paid, whatever code it carries
+        }
+        foreach ($lookups as [$col, $val]) {
+            $m = $this->db->one("SELECT * FROM memberships WHERE $col = ?" . $this->db->forUpdate(), [$val]);
             if ($m !== null) {
                 return $m;
             }
         }
         $email = $data['customer']['email'] ?? null;
-        if (!$byEmail || !is_string($email) || $email === '') {
+        if (!$isCreate || !is_string($email) || $email === '') {
             return null;
         }
         $uid = $this->db->val("SELECT u.id FROM users u WHERE LOWER(u.email) = ? AND EXISTS (SELECT 1 FROM payment_checkouts c WHERE c.user_id = u.id AND c.kind = 'membership')", [strtolower($email)]);
         if ($uid === null) {
             return null;
         }
-        $m = $this->db->one('SELECT * FROM memberships WHERE user_id = ?' . $lock, [$uid]);
+        $m = $this->db->one('SELECT * FROM memberships WHERE user_id = ?' . $this->db->forUpdate(), [$uid]);
         if ($m === null) {
             $this->db->run("INSERT INTO memberships (user_id, status, renews, paid_months, updated_at) VALUES (?, 'pending', 0, 0, ?)", [$uid, Time::toDb($this->db->now())]);
             $m = $this->db->one('SELECT * FROM memberships WHERE user_id = ?', [$uid]);
