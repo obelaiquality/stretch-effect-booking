@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../../data/api';
-import type { Booking, Slot } from '../../domain/types';
+import { HEARD_FROM, type Booking, type Slot } from '../../domain/types';
 import { formatDayTime, formatRand, formatTime } from '../../lib/format';
 import './admin.css';
 import { AdminFrame, AdminHead, CardSkel, Empty, ErrorState, Modal, errText, useLoad, useToast } from './ui';
@@ -128,6 +128,9 @@ export default function AdminClient() {
         </div>
       </AdminHead>
       <p className="muted small">{u.email}{u.phone ? ` · ${u.phone}` : ''}</p>
+      {summary.heardFrom && (
+        <p className="muted small">Heard about us: {HEARD_FROM.find((h) => h.value === summary.heardFrom)?.label ?? summary.heardFrom}</p>
+      )}
 
       <div className="client-grid">
         <div className="client-main">

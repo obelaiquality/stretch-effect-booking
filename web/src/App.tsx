@@ -4,6 +4,7 @@ import { SessionProvider, RequireRole } from './data/session';
 import Shell from './components/Shell';
 import Landing from './pages/Landing';
 import { PageSkeleton } from './components/Skeleton';
+import { IS_DEMO } from './config/site';
 
 // Agent-owned pages (see docs/BUILD-SPEC.md section 7). Each file has a default export.
 const Login = lazy(() => import('./pages/auth/Login'));
@@ -17,7 +18,8 @@ const AdminClients = lazy(() => import('./pages/admin/AdminClients'));
 const AdminClient = lazy(() => import('./pages/admin/AdminClient'));
 const AdminCalendar = lazy(() => import('./pages/admin/AdminCalendar'));
 const AdminConnector = lazy(() => import('./pages/admin/AdminConnector'));
-const GoLive = lazy(() => import('./pages/GoLive'));
+// Demo only: the live build must not contain this sales page for the owner.
+const GoLive = IS_DEMO ? lazy(() => import('./pages/GoLive')) : null;
 
 const Loading = () => <PageSkeleton />;
 
@@ -31,7 +33,8 @@ export default function App() {
               <Route path="/" element={<Landing />} />
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<Signup />} />
-              <Route path="/go-live" element={<GoLive />} />
+              {/* A pitch to the owner: the demo only. */}
+              {GoLive && <Route path="/go-live" element={<GoLive />} />}
               <Route path="/app" element={<RequireRole role="client"><Dashboard /></RequireRole>} />
               <Route path="/app/book" element={<RequireRole role="client"><Book /></RequireRole>} />
               <Route path="/app/bookings" element={<RequireRole role="client"><MyBookings /></RequireRole>} />

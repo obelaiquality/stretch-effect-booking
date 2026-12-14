@@ -1,6 +1,7 @@
 research/
 node_modules/
 web/dist/
+web/dist-ssr/
 server/vendor/
 server/config.php
 server/var/

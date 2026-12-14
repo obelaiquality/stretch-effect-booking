@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type McpCallResult } from '../../data/api';
+import { IS_DEMO } from '../../config/site';
 import { TOOLS, type ToolDef } from '../../domain/mcpTools';
 import type { AuditEntry, ConnectorGrant } from '../../domain/types';
 import Icon from '../../components/Icon';
@@ -479,7 +480,7 @@ export default function AdminConnector() {
             <li><strong>Choose what ChatGPT may do.</strong> Tick only the permissions you want: see the diary, look up clients, book and cancel, add sessions. You can start read-only.</li>
             <li><strong>Try it.</strong> Ask "Who's booked today?" Approve any change ChatGPT asks to make.</li>
           </ol>
-          <p className="hint measure">The live connector needs the studio hosted on a real domain with the PHP backend. See <a href="#/go-live">What it takes to go live</a>.</p>
+          <p className="hint measure">The live connector needs the studio hosted on a real domain with the PHP backend.{IS_DEMO && <> See <a href="#/go-live">What it takes to go live</a>.</>}</p>
         </section>
 
         <section className="card" aria-labelledby="h-sec">
