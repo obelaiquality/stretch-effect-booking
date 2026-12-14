@@ -1,20 +1,20 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import Logo from './Logo';
+import SiteFooter, { PUBLIC_NAV } from '../public/SiteFooter';
+import { IS_DEMO, pageHref } from '../config/site';
 import { ToastProvider } from './Toast';
 import { useSession } from '../data/session';
 import { api } from '../data/api';
 import './shell.css';
 
-const WHATSAPP = 'https://wa.me/27641173145';
-const INSTAGRAM = 'https://www.instagram.com/the.stretcheffect.cpt/';
-
-type NavItem = { to: string; label: string; end?: boolean };
+/** `page` items are static pages at normal paths; the others are screens of the app. */
+type NavItem = { to: string; label: string; end?: boolean; page?: boolean };
 
 const GUEST: NavItem[] = [
   { to: '/#how', label: 'How it works' },
-  { to: '/#packs', label: 'Packages' },
-  { to: '/go-live', label: 'Go live' },
+  ...PUBLIC_NAV.map((n) => ({ to: pageHref(n.slug), label: n.label, page: true })),
+  ...(IS_DEMO ? [{ to: '/go-live', label: 'Go live' }] : []),
 ];
 const CLIENT: NavItem[] = [
   { to: '/app', label: 'My sessions', end: true },
@@ -82,7 +82,11 @@ export default function Shell({ children }: { children: ReactNode }) {
   };
 
   const renderItem = (it: NavItem) =>
-    it.to.includes('#') ? (
+    it.page ? (
+      <a key={it.to} href={it.to} className="nav-link">
+        {it.label}
+      </a>
+    ) : it.to.includes('#') ? (
       <a
         key={it.to}
         href={`#${it.to}`}
@@ -103,23 +107,25 @@ export default function Shell({ children }: { children: ReactNode }) {
 
   return (
     <div className="shell">
-      <div className="demo-bar" role="note">
-        <span>
-          <strong>Demo</strong> · bookings are not real.
-          <span className="demo-by"> Built by Obel AI for The Stretch Effect.</span>
-        </span>
-        {api.mode === 'demo' && api.demoReset && (
-          <button
-            className="demo-reset"
-            onClick={async () => {
-              await api.demoReset!();
-              window.location.reload();
-            }}
-          >
-            Reset demo data
-          </button>
-        )}
-      </div>
+      {IS_DEMO && (
+        <div className="demo-bar" role="note">
+          <span>
+            <strong>Demo</strong> · bookings are not real.
+            <span className="demo-by"> Built by Obel AI for The Stretch Effect.</span>
+          </span>
+          {api.mode === 'demo' && api.demoReset && (
+            <button
+              className="demo-reset"
+              onClick={async () => {
+                await api.demoReset!();
+                window.location.reload();
+              }}
+            >
+              Reset demo data
+            </button>
+          )}
+        </div>
+      )}
 
       <header className="site-header">
         <div className="wrap header-inner">
@@ -170,46 +176,7 @@ export default function Shell({ children }: { children: ReactNode }) {
         <ToastProvider>{children}</ToastProvider>
       </main>
 
-      <footer className="site-footer">
-        <div className="wrap footer-inner">
-          <div className="footer-brand">
-            <Logo />
-            <p className="footer-tag">
-              Get stretched. Move better. <span className="footer-tag-accent">Live&nbsp;better.</span>
-            </p>
-          </div>
-          <div className="footer-cols">
-            <div>
-              <div className="eyebrow">Find us</div>
-              <p className="small silver">
-                Brackenfell, Cape Town
-                <br />
-                Home visits on request
-              </p>
-            </div>
-            <div>
-              <div className="eyebrow">Talk to Ivan</div>
-              <p className="small">
-                <a href={WHATSAPP} target="_blank" rel="noreferrer">
-                  WhatsApp
-                </a>
-                <br />
-                <a href={INSTAGRAM} target="_blank" rel="noreferrer">
-                  Instagram
-                </a>
-              </p>
-            </div>
-            <div>
-              <div className="eyebrow">This demo</div>
-              <p className="small">
-                <Link to="/go-live">What it takes to go live</Link>
-                <br />
-                <span className="muted">Built by Obel AI</span>
-              </p>
-            </div>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

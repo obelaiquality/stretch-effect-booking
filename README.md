@@ -44,6 +44,8 @@ Docs:
 - [docs/BUILD-SPEC.md](docs/BUILD-SPEC.md): domain rules, design system, security rules
 - [docs/COSTS.md](docs/COSTS.md): what going live costs
 - [docs/AFRIHOST-SETUP.md](docs/AFRIHOST-SETUP.md): step-by-step setup on Afrihost
+- [docs/AIO-SETUP-CHECKLIST.md](docs/AIO-SETUP-CHECKLIST.md): how the studio shows up in search and AI search
+- [docs/AI-CHANNELS-PLAN.md](docs/AI-CHANNELS-PLAN.md): the plan for AI search and for booking in ChatGPT
 - [docs/SECURITY.md](docs/SECURITY.md): ChatGPT connector threat model and controls
 - [docs/CHATGPT-CONNECTOR.md](docs/CHATGPT-CONNECTOR.md): how the owner connects ChatGPT
 - [docs/API.md](docs/API.md): REST endpoints used by the web app
@@ -61,6 +63,17 @@ Docs:
   button (plus a config kill switch) that cuts access at once.
 - Client-entered text is returned as data, and the server tells the model to treat it as data,
   not instructions.
+
+## Public pages and search
+
+The home, prices, about, FAQ and contact pages are built to static HTML at normal addresses (`/`, `/prices/` and
+so on), so that crawlers which run no JavaScript can read them. The signed-in screens stay hash routes.
+
+- Facts about the studio are in one file: `web/src/config/business.ts`. Values marked `TODO(Ivan)` are not confirmed.
+- The demo build is `noindex` and its `robots.txt` disallows all. The live build (`VITE_API_MODE=http`) has canonical
+  URLs, Open Graph tags, JSON-LD, `sitemap.xml` and a `robots.txt` that allows search and AI search crawlers.
+- `npm run build` checks its own output. `npm run test:build` builds and checks both modes.
+- `npm run dev` shows only the app. To see the static pages, build, then run `npm run preview`.
 
 ## Run locally
 

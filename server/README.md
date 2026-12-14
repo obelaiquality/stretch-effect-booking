@@ -113,7 +113,7 @@ rate-limit rows, idempotency keys older than 7 days.
 2. Upload `server/` (without `vendor/`, `tests/`, `.phpunit.cache`). Copy `config.example.php` to `config.php`, set `app.env=live`, `app.base_url`, `app.key`, DB, Google, cron token. `chmod 600 config.php`; make `var/` writable.
 3. Run `php bin/migrate.php` and `php bin/create-owner.php` over SSH, or as a one-time cron job (`php /home/USER/stretch-effect/server/bin/migrate.php`) if SSH is not available. `create-owner.php` also takes `--name= --email= --password=` for non-interactive use.
 4. Choose PHP 8.2+ for the domain in the PHP selector and make sure `sodium`, `curl`, `pdo_mysql` are enabled.
-5. `public_html/.htaccess` serves the SPA (history fallback to index.html) and forwards `/api`, `/oauth`, `/mcp` and `/.well-known/oauth-*` to `app.php`, which requires `server/public/index.php`. It also forwards the `Authorization` header (needed by the ChatGPT connector; test it with `curl -H "Authorization: Bearer x" https://domain/mcp`, expect a 401 JSON with `WWW-Authenticate`).
+5. `public_html/.htaccess` serves the static files (public pages and the app; unknown addresses get `404.html`) and forwards `/api`, `/oauth`, `/mcp` and `/.well-known/oauth-*` to `app.php`, which requires `server/public/index.php`. It also forwards the `Authorization` header (needed by the ChatGPT connector; test it with `curl -H "Authorization: Bearer x" https://domain/mcp`, expect a 401 JSON with `WWW-Authenticate`).
 6. The front controller also works when `server/public` is the document root of a sub-domain (use `server/public/.htaccess`).
 
 Not trusted: `X-Forwarded-For` (client IP for rate limits is `REMOTE_ADDR`). If the host puts a proxy in front, adjust `RequestFactory`.

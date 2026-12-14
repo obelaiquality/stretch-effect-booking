@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && vite build --ssr src/prerender/entry.tsx --outDir dist-ssr && node scripts/prerender.mjs && node scripts/check-build.mjs",
+    "test:build": "VITE_API_MODE=demo VITE_BASE=/stretch-effect-booking/ npm run build && node scripts/check-build.mjs demo && VITE_API_MODE=http VITE_BASE=/ npm run build && node scripts/check-build.mjs live",
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",

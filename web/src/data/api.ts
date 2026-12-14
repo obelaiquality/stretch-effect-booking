@@ -9,6 +9,7 @@ import type {
   ClientSummary,
   ConnectorGrant,
   CheckoutStart,
+  HeardFrom,
   LedgerEntry,
   MemberSummary,
   Membership,
@@ -26,6 +27,7 @@ export interface SignupInput {
   email: string;
   phone?: string;
   password: string;
+  heardFrom?: HeardFrom;
 }
 
 export interface LoginResult {

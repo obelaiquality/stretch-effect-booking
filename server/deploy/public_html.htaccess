@@ -1,4 +1,6 @@
-# public_html/.htaccess : serves the React SPA (web/dist) and forwards API paths to the PHP front controller.
+# public_html/.htaccess : serves the built site (web/dist) and forwards API paths to the PHP front controller.
+# The public pages are static files (index.html, prices/index.html and so on). The app screens are hash routes
+# ("/#/app"), so no address needs a fallback to index.html, and an unknown address is a real 404.
 Options -Indexes -MultiViews
 
 <IfModule mod_rewrite.c>
@@ -17,17 +19,17 @@ Options -Indexes -MultiViews
   RewriteRule ^(api|oauth|mcp)(/.*)?$ app.php [L]
   RewriteRule ^\.well-known/oauth-(authorization-server|protected-resource)(/.*)?$ app.php [L]
 
-  # Everything else: real files and folders as-is, otherwise the SPA entry point
-  RewriteCond %{REQUEST_FILENAME} !-f
-  RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteRule ^ index.html [L]
+  # TODO after the domain is bought: redirect to one host name (with or without www), the same as VITE_SITE_URL.
 </IfModule>
+
+DirectoryIndex index.html
+ErrorDocument 404 /404.html
 
 <IfModule mod_setenvif.c>
   SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
 </IfModule>
 
-# Security headers for the static SPA (the PHP side adds its own)
+# Security headers for the static files (the PHP side adds its own)
 <IfModule mod_headers.c>
   Header always set X-Content-Type-Options "nosniff"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"

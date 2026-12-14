@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../../data/api';
 import { useSession } from '../../data/session';
-import { ApiError } from '../../domain/types';
+import { ApiError, HEARD_FROM, type HeardFrom } from '../../domain/types';
 import PageHeader from '../../components/PageHeader';
 import PasswordField from '../../components/PasswordField';
 import '../client/client.css';
@@ -14,6 +14,7 @@ export default function Signup() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [heardFrom, setHeardFrom] = useState<HeardFrom | ''>('');
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -25,7 +26,7 @@ export default function Signup() {
     if (!consent) return setError('Please tick the box to agree before you continue.');
     setBusy(true);
     try {
-      const u = await api.signup({ name, email, phone: phone || undefined, password });
+      const u = await api.signup({ name, email, phone: phone || undefined, password, heardFrom: heardFrom || undefined });
       setUser(u);
       nav('/app', { replace: true });
     } catch (err) {
@@ -55,6 +56,17 @@ export default function Signup() {
             <input id="phone" className="input" type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
           </div>
           <PasswordField id="password" label="Password" autoComplete="new-password" minLength={10} value={password} onChange={setPassword} describedBy="pw-rule" hint="At least 10 characters." />
+          <div className="field">
+            <label htmlFor="heard">How did you hear about us? (optional)</label>
+            <select id="heard" className="select" value={heardFrom} onChange={(e) => setHeardFrom(e.target.value as HeardFrom | '')}>
+              <option value="">Choose one</option>
+              {HEARD_FROM.map((h) => (
+                <option key={h.value} value={h.value}>
+                  {h.label}
+                </option>
+              ))}
+            </select>
+          </div>
           <label className="row tse-checkrow">
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
             <span className="small silver">I agree that The Stretch Effect stores my details to manage my bookings</span>

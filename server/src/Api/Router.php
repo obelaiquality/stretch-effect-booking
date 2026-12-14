@@ -17,6 +17,9 @@ use StretchEffect\Support\Time;
 /** The /api/* endpoints. See server/README.md for the list. */
 final class Router implements RouteHandler
 {
+    /** "How did you hear about us?" Keep in step with HEARD_FROM in web/src/domain/types.ts. */
+    public const HEARD_FROM = ['google', 'ai_assistant', 'instagram', 'friend', 'other'];
+
     private HttpRequest $req;
 
     public function __construct(private readonly App $app)
@@ -211,6 +214,11 @@ final class Router implements RouteHandler
         if ($phone !== null && !preg_match('/^[0-9 +()\-]{5,40}$/', $phone)) {
             throw new DomainError('validation', 'phone may only contain digits, spaces and + - ( )');
         }
+        // Optional. A fixed list and no free text: the answer is shown to the owner and can reach a report.
+        $heard = $in->str('heardFrom', 1, 20, false);
+        if ($heard !== null && !in_array($heard, self::HEARD_FROM, true)) {
+            throw new DomainError('validation', 'heardFrom is not one of the choices');
+        }
         $password = $in->secret('password', 10);
         if ($in->bool('consent') !== true) {
             throw new DomainError('validation', 'Please accept the privacy terms to create an account.');
@@ -222,8 +230,8 @@ final class Router implements RouteHandler
         $id = $db->newId();
         try {
             $db->run(
-                "INSERT INTO users (id, role, name, email, phone, password_hash, totp_enabled, created_at) VALUES (?, 'client', ?, ?, ?, ?, 0, ?)",
-                [$id, $name, $email, $phone, $this->app->auth()::hashPassword($password), Time::toDb($db->now())]
+                "INSERT INTO users (id, role, name, email, phone, password_hash, totp_enabled, heard_from, created_at) VALUES (?, 'client', ?, ?, ?, ?, 0, ?, ?)",
+                [$id, $name, $email, $phone, $this->app->auth()::hashPassword($password), $heard, Time::toDb($db->now())]
             );
         } catch (\PDOException) {
             throw new DomainError('validation', 'We could not create that account. If you already have one, please sign in.');

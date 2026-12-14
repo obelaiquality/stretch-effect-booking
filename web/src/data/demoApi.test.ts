@@ -53,6 +53,20 @@ describe('auth', () => {
     expect(await demoApi.myBalance()).toBe(0);
     expect((await demoApi.signup({ name: 'Bo', email: 'bo@example.com', password: '1234567890' })).phone).toBeUndefined();
   });
+  it('stores "how did you hear about us" from a fixed list, and only the owner view of the client shows it', async () => {
+    const bad = { name: 'Al', email: 'x@example.com', password: '1234567890', heardFrom: 'tiktok' as never };
+    expect(await code(demoApi.signup(bad))).toBe('validation');
+    expect(st().users.some((u) => u.email === 'x@example.com')).toBe(false);
+
+    const a = await demoApi.signup({ name: 'Al', email: 'al2@example.com', password: '1234567890', heardFrom: 'ai_assistant' });
+    expect(a).not.toHaveProperty('heardFrom');
+    expect((await demoApi.me())!).not.toHaveProperty('heardFrom');
+    const b = await demoApi.signup({ name: 'Bo', email: 'bo2@example.com', password: '1234567890', heardFrom: '' as never });
+
+    await asOwner();
+    expect((await demoApi.adminClient(a.id)).summary.heardFrom).toBe('ai_assistant');
+    expect((await demoApi.adminClient(b.id)).summary).not.toHaveProperty('heardFrom');
+  });
   it('login checks email and password, trims and lowercases the email, and signs out', async () => {
     expect(await code(demoApi.login('ruan@example.com', 'wrong'))).toBe('unauthorized');
     expect(await code(demoApi.login('nobody@example.com', PW))).toBe('unauthorized');

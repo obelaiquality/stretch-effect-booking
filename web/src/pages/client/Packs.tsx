@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../../data/api';
+import { IS_DEMO } from '../../config/site';
 import { ApiError, type Membership, type Package, type PackRequest, type PaymentConfig } from '../../domain/types';
 import { formatDayTime } from '../../lib/format';
 import ClientFrame from '../../components/ClientFrame';
@@ -124,7 +125,7 @@ function PacksInner() {
           </ReturnNotice>
         )}
         <div className="row">
-          <span className="badge">Example prices for the demo</span>
+          {IS_DEMO && <span className="badge">Example prices for the demo</span>}
           <span className="small muted">Your first session is 50% off (R275).</span>
         </div>
         <div className="tse-packs">

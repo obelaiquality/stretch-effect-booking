@@ -1,0 +1,142 @@
+/* The static public pages, and the footer links that every page shares. */
+
+/* While the app starts on a hash route, do not show the static home page that shares its HTML file. */
+.app-route [data-prerendered] {
+  display: none;
+}
+
+.public-page {
+  padding-top: var(--s7);
+  padding-bottom: var(--s8);
+}
+.public-head {
+  margin-bottom: var(--s7);
+}
+.public-lead {
+  margin: var(--s4) 0 var(--s5);
+  font-size: 18px;
+}
+.public-block {
+  border-top: 1px solid var(--line);
+  padding: var(--s6) 0;
+}
+.public-block p {
+  margin: var(--s3) 0 0;
+}
+.public-block a,
+.public-lead a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.public-block .badge {
+  display: inline-block;
+  margin-top: var(--s3);
+}
+.public-block .table-scroll {
+  margin-top: var(--s4);
+  max-width: 720px;
+}
+/* The shared table style is for wide admin tables. These four short columns must fit a phone. */
+.public-table {
+  min-width: 0;
+}
+.public-table th.r,
+.public-table td.r {
+  text-align: right;
+}
+.public-quote {
+  margin: var(--s3) 0 0;
+  padding-left: var(--s4);
+  border-left: 2px solid var(--line-2);
+  font-size: 18px;
+}
+.public-hours {
+  list-style: none;
+  padding: 0;
+  margin: var(--s3) 0 0;
+  max-width: 360px;
+}
+.public-hours li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s4);
+  padding: var(--s1) 0;
+}
+.todo-note {
+  border: 1px dashed var(--edge);
+  border-radius: var(--r-input);
+  padding: var(--s2) var(--s3);
+  color: var(--muted);
+  font-size: 14px;
+  max-width: 68ch;
+}
+
+/* One row of columns: the live site has three, the demo has four. */
+@media (min-width: 900px) {
+  .footer-inner .footer-cols {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+  }
+}
+.footer-link {
+  display: table; /* one per line, and the underline stays under the word */
+  margin-bottom: var(--s1);
+}
+
+@media (max-width: 600px) {
+  .public-table th,
+  .public-table td {
+    padding-left: var(--s2);
+    padding-right: var(--s2);
+  }
+}
+
+/* Static pages have no menu script: on narrow screens the links stay visible and wrap. */
+@media (max-width: 1040px) {
+  .site-header.is-static .header-inner {
+    flex-wrap: wrap;
+    padding-top: var(--s3);
+  }
+  .site-header.is-static .site-nav {
+    display: flex;
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    width: 100%;
+    gap: var(--s1) var(--s4);
+    padding: 0 0 var(--s2);
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    max-height: none;
+    overflow: visible;
+  }
+  .site-header.is-static .site-nav .nav-actions {
+    flex-direction: row;
+    width: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    gap: var(--s2);
+  }
+  .site-header.is-static .site-nav .nav-link {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+  }
+  /* shell.css draws the open menu's active mark as a dot at the right; here the links are in a row. */
+  .site-header.is-static .site-nav .nav-link.active::after {
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: 6px;
+    width: auto;
+    height: 2px;
+    transform: none;
+  }
+  .site-header.is-static {
+    position: static;
+  }
+}
