@@ -1,6 +1,7 @@
+-- Provider codes, references and event keys compare case-sensitively (ascii_bin), the same as SQLite.
 -- 005: online payments and membership (Paystack example, docs/PAYMENTS.md section 5). 004 is kept free for another branch.
 CREATE TABLE payment_checkouts (
-  reference       VARCHAR(100) NOT NULL PRIMARY KEY,
+  reference       VARCHAR(100) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
   user_id         CHAR(16)     NOT NULL,
   kind            VARCHAR(12)  NOT NULL,                   -- pack | membership
   pack_request_id CHAR(16)     NULL,
@@ -21,8 +22,8 @@ CREATE TABLE memberships (
   renews            TINYINT(1)   NOT NULL DEFAULT 0,
   paid_months       INT          NOT NULL DEFAULT 0,
   started_at        DATETIME     NULL,
-  customer_code     VARCHAR(60)  NULL,
-  subscription_code VARCHAR(60)  NULL,
+  customer_code     VARCHAR(60)  CHARACTER SET ascii COLLATE ascii_bin NULL,
+  subscription_code VARCHAR(60)  CHARACTER SET ascii COLLATE ascii_bin NULL,
   email_token_enc   TEXT         NULL,                       -- sodium secretbox, base64
   card_last4        CHAR(4)      NULL,
   last_failure_at   DATETIME     NULL,
@@ -35,9 +36,9 @@ CREATE TABLE memberships (
 CREATE TABLE payment_events (
   id           INT          AUTO_INCREMENT PRIMARY KEY,
   provider     VARCHAR(20)  NOT NULL,
-  event_key    VARCHAR(190) NOT NULL,
+  event_key    VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   type         VARCHAR(60)  NOT NULL,
-  reference    VARCHAR(100) NULL,
+  reference    VARCHAR(100) CHARACTER SET ascii COLLATE ascii_bin NULL,
   user_id      CHAR(16)     NULL,
   amount_cents INT          NULL,
   outcome      VARCHAR(12)  NOT NULL,                        -- applied | duplicate | ignored | rejected
