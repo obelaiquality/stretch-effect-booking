@@ -4,6 +4,7 @@
 import type { Api, LoginResult, SignupInput, McpCallResult } from './api';
 import {
   ApiError,
+  HEARD_FROM,
   type AuditEntry, type Booking, type BookingSource, type BusinessSummary, type BusyBlock, type CalendarConnection,
   type ClientSummary, type ConnectorGrant, type LedgerEntry, type LedgerReason, type Package, type PackRequest,
   type Settings, type Slot, type User,
@@ -107,7 +108,7 @@ function newId(prefix: string): string {
 }
 const publicUser = (u: StoredUser): User => {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { passwordHash, ...rest } = u;
+  const { passwordHash, heardFrom, ...rest } = u;
   return rest;
 };
 const balanceFor = (userId: string) => balanceOf(state().ledger.filter((l) => l.userId === userId));
@@ -315,10 +316,12 @@ export const demoApi: Api = {
     if (name.length < 2) throw new ApiError('validation', 'Please enter your name.');
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new ApiError('validation', 'Please enter a valid email address.');
     if (input.password.length < 10) throw new ApiError('validation', 'Password must be at least 10 characters.');
+    const heardFrom = input.heardFrom || undefined;
+    if (heardFrom && !HEARD_FROM.some((h) => h.value === heardFrom)) throw new ApiError('validation', 'Please pick one of the choices.');
     if (state().users.some((u) => u.email === email)) throw new ApiError('conflict', 'An account with that email already exists.');
     const user: StoredUser = {
       id: newId('u'), role: 'client', name, email, phone: input.phone?.trim() || undefined,
-      createdAt: iso(nowMs()), passwordHash: await hashPassword(input.password),
+      createdAt: iso(nowMs()), passwordHash: await hashPassword(input.password), heardFrom,
     };
     save((s) => void s.users.push(user));
     // No free credits. The welcome offer is a note: the first session is 50% off.
@@ -417,8 +420,9 @@ export const demoApi: Api = {
     const u = state().users.find((x) => x.id === userId && x.role === 'client');
     if (!u) throw new ApiError('not_found', 'Client not found.');
     const s = state();
+    const heard = (u as StoredUser).heardFrom;
     return {
-      summary: clientSummary(u),
+      summary: { ...clientSummary(u), ...(heard ? { heardFrom: heard } : {}) },
       ledger: s.ledger.filter((l) => l.userId === userId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
       bookings: s.bookings.filter((b) => b.userId === userId).sort((a, b) => b.start.localeCompare(a.start)).map((b) => ({ ...b })),
       packs: s.packRequests.filter((p) => p.userId === userId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((p) => ({ ...p })),

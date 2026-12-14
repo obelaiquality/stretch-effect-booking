@@ -107,7 +107,7 @@ final class ApiFuzzTest extends FuzzCase
             case 'auth':
                 $email = $this->w->clients[$r->int(0, 1)]['email'];
                 return $r->pick([
-                    ['POST', '/api/auth/signup', [], ['name' => 'Fuzz Person', 'email' => 'new' . $this->emailSeq++ . '@example.com', 'phone' => '+27 82 555 0100', 'password' => 'long enough pw 1', 'consent' => true], []],
+                    ['POST', '/api/auth/signup', [], ['name' => 'Fuzz Person', 'email' => 'new' . $this->emailSeq++ . '@example.com', 'phone' => '+27 82 555 0100', 'password' => 'long enough pw 1', 'consent' => true, 'heardFrom' => 'google'], []],
                     ['POST', '/api/auth/login', [], ['email' => $r->chance(0.5) ? $email : $this->w->owner['email'], 'password' => $r->chance(0.5) ? 'correct-horse-battery' : $this->w->owner['password']], []],
                     ['POST', '/api/auth/login', [], ['email' => 'nobody@example.com', 'password' => 'whatever-password'], []],
                     ['POST', '/api/auth/totp', [], ['code' => Totp::code($this->w->owner['secret'], Totp::step($this->w->now()->getTimestamp()))], []],

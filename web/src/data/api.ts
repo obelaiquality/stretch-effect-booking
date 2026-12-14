@@ -8,6 +8,7 @@ import type {
   CalendarConnection,
   ClientSummary,
   ConnectorGrant,
+  HeardFrom,
   LedgerEntry,
   Package,
   PackRequest,
@@ -21,6 +22,7 @@ export interface SignupInput {
   email: string;
   phone?: string;
   password: string;
+  heardFrom?: HeardFrom;
 }
 
 export interface LoginResult {

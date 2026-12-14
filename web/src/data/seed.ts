@@ -1,12 +1,13 @@
 // Deterministic synthetic demo data, generated relative to the current date at first load.
 // Everything here is made up. Emails are @example.com.
 import type {
-  AuditEntry, Booking, BusyBlock, CalendarConnection, ConnectorGrant, LedgerEntry, Package, PackRequest, Settings, User,
+  AuditEntry, Booking, BusyBlock, CalendarConnection, ConnectorGrant, HeardFrom, LedgerEntry, Package, PackRequest, Settings, User,
 } from '../domain/types';
 import { addDays, localDayKeyMs, localToUtc, weekdayOf } from '../domain/slots';
 
 export interface StoredUser extends User {
   passwordHash: string;
+  heardFrom?: HeardFrom;
 }
 
 export interface DemoState {
@@ -69,11 +70,11 @@ function mulberry32(seed: number) {
   };
 }
 
-interface Person { id: string; name: string; email: string; phone: string; balance: number }
+interface Person { id: string; name: string; email: string; phone: string; balance: number; heardFrom?: HeardFrom }
 const PEOPLE: Person[] = [
-  { id: 'u_thandi', name: 'Thandi Mokoena', email: 'thandi@example.com', phone: '+27 82 555 0101', balance: 4 },
-  { id: 'u_pieter', name: 'Pieter van der Merwe', email: 'pieter@example.com', phone: '+27 83 555 0102', balance: 9 },
-  { id: 'u_aisha', name: 'Aisha Daniels', email: 'aisha@example.com', phone: '+27 84 555 0103', balance: 2 },
+  { id: 'u_thandi', name: 'Thandi Mokoena', email: 'thandi@example.com', phone: '+27 82 555 0101', balance: 4, heardFrom: 'instagram' },
+  { id: 'u_pieter', name: 'Pieter van der Merwe', email: 'pieter@example.com', phone: '+27 83 555 0102', balance: 9, heardFrom: 'friend' },
+  { id: 'u_aisha', name: 'Aisha Daniels', email: 'aisha@example.com', phone: '+27 84 555 0103', balance: 2, heardFrom: 'ai_assistant' },
   { id: 'u_liam', name: 'Liam Botha', email: 'liam@example.com', phone: '+27 72 555 0104', balance: 6 },
   { id: 'u_naledi', name: 'Naledi Khumalo', email: 'naledi@example.com', phone: '+27 73 555 0105', balance: 1 },
   { id: 'u_ruan', name: 'Ruan Steyn', email: 'ruan@example.com', phone: '+27 74 555 0106', balance: 0 },
@@ -101,7 +102,7 @@ export function buildSeed(nowMs: number = Date.now()): DemoState {
     },
     ...PEOPLE.map((p, i): StoredUser => ({
       id: p.id, role: 'client', name: p.name, email: p.email, phone: p.phone,
-      createdAt: iso(nowMs - (110 - i * 7) * 86400000), passwordHash: DEMO_PASSWORD_HASH,
+      createdAt: iso(nowMs - (110 - i * 7) * 86400000), passwordHash: DEMO_PASSWORD_HASH, heardFrom: p.heardFrom,
     })),
   ];
 

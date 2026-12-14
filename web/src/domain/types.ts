@@ -22,6 +22,16 @@ export type LedgerReason =
   | 'chatgpt_adjust'
   | 'welcome_offer';
 
+/** "How did you hear about us?" Keep in step with Router::HEARD_FROM on the server. */
+export const HEARD_FROM = [
+  { value: 'google', label: 'Google' },
+  { value: 'ai_assistant', label: 'ChatGPT or another AI assistant' },
+  { value: 'instagram', label: 'Instagram' },
+  { value: 'friend', label: 'A friend' },
+  { value: 'other', label: 'Other' },
+] as const;
+export type HeardFrom = (typeof HEARD_FROM)[number]['value'];
+
 export interface LedgerEntry {
   id: string;
   userId: string;
@@ -108,6 +118,8 @@ export interface ClientSummary {
   upcoming: number; // count of upcoming confirmed bookings
   lastVisit?: string;
   pendingPacks: number;
+  /** Owner view of one client only. */
+  heardFrom?: HeardFrom;
 }
 
 export interface CalendarConnection {
