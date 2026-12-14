@@ -21,10 +21,12 @@ const CLIENT: NavItem[] = [
   { to: '/app/book', label: 'Book' },
   { to: '/app/bookings', label: 'Bookings' },
   { to: '/app/packs', label: 'Load sessions' },
+  { to: '/app/membership', label: 'Membership' },
 ];
 const OWNER: NavItem[] = [
   { to: '/admin', label: 'Today', end: true },
   { to: '/admin/clients', label: 'Clients' },
+  { to: '/admin/members', label: 'Members' },
   { to: '/admin/calendar', label: 'Calendar' },
   { to: '/admin/chatgpt', label: 'ChatGPT' },
 ];

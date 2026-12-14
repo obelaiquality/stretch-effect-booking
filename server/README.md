@@ -67,7 +67,8 @@ Errors: `{"error":{"code","message"}}` with `DomainError::httpStatus()`. All non
 | `GET /api/admin/calendar/callback` | 302 to `/#/admin/calendar` (Google redirects here) |
 | `GET /api/admin/summary?period=week or month` | `BusinessSummary` |
 | `GET /api/admin/grants`, `POST /api/admin/grants/{id}/revoke`, `GET /api/admin/audit?limit=` | `ConnectorGrant[]`, `{ok:true}`, `AuditEntry[]` |
-| `POST /api/cron/sync` (header `X-Cron-Token`, no CSRF) | `{ok, calendar, synced, cleaned}` |
+| `POST /api/cron/sync` (header `X-Cron-Token`, no CSRF) | `{ok, calendar, synced, payments, cleaned}` |
+| Payments and membership (Paystack example): see [docs/API.md](../docs/API.md) and [docs/PAYMENTS.md](../docs/PAYMENTS.md) | `src/Payments/`, migration `005_payments.sql`, config blocks `paystack` and `business` |
 
 Owner endpoints need role `owner` and a completed TOTP step. A password-only owner session has no user (`/api/me` returns null).
 

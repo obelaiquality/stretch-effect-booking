@@ -6,6 +6,7 @@ const TABS = [
   { to: '/app/book', label: 'Book' },
   { to: '/app/bookings', label: 'My bookings' },
   { to: '/app/packs', label: 'Sessions' },
+  { to: '/app/membership', label: 'Membership' },
 ];
 
 export default function ClientNav() {

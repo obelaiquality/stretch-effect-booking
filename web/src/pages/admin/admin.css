@@ -951,3 +951,12 @@ code {
     width: 52px;
   }
 }
+
+/* Members page */
+.members-actions { gap: var(--s2); }
+.members-actions .btn { min-height: 44px; white-space: normal; text-align: left; line-height: 1.2; }
+.admin .stack > section + section { margin-top: 0; }
+@media (max-width: 759px) { .members-actions .btn { flex: 1 1 100%; } }
+.members-page .badge, .members-page .num, .members-page td.nw { white-space: nowrap; }
+.pe-mono { font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; }
+.members-page { display: grid; gap: var(--s4); }

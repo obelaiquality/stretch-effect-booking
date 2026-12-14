@@ -7,6 +7,7 @@ export function AdminNav() {
   const items = [
     ['/admin', 'Today', true],
     ['/admin/clients', 'Clients', false],
+    ['/admin/members', 'Members', false],
     ['/admin/calendar', 'Calendar', false],
     ['/admin/chatgpt', 'ChatGPT', false],
   ] as const;

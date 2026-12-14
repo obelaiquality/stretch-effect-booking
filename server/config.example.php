@@ -43,6 +43,24 @@ return [
         'allowed_redirect_prefixes' => ['https://chatgpt.com/connector/oauth/'],
         'cimd_hosts' => ['chatgpt.com', 'openai.com'],
     ],
+    // Online payments and membership (Paystack), see docs/PAYMENTS.md. Nothing here is a real key. Never commit config.php.
+    'paystack' => [
+        'enabled' => false,
+        // sk_test_... while testing, sk_live_... for real money. A live key is refused when app.env is 'dev'.
+        'secret_key' => '',
+        // Plan code from the Paystack dashboard: Products > Plans, R80 monthly, ZAR.
+        'membership_plan_code' => '',
+        'membership_price_zar' => 80,
+        // Optional: only accept webhooks from these IPs. Empty = signature check only.
+        'webhook_ips' => [],
+    ],
+    'business' => [
+        // ECTA s43 details, shown before payment.
+        'name' => 'The Stretch Effect',
+        'email' => '',
+        'phone' => '',
+        'address' => '',
+    ],
     'cron' => [
         // At least 32 random characters (a shorter token, or one containing CHANGE_ME, switches the HTTP endpoint off with 503). Used by POST /api/cron/sync (header X-Cron-Token). CLI cron (bin/cron.php) needs no token.
         'token' => 'CHANGE_ME_LONG_RANDOM',

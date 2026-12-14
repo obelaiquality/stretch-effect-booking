@@ -40,6 +40,19 @@
  * | adminPairing            | GET /api/admin/connector/pairing                              |
  * | adminOpenPairing        | POST /api/admin/connector/pairing                             |
  * | adminClosePairing       | POST /api/admin/connector/pairing/close                       |
+ * | paymentConfig           | GET /api/payments/config                                      |
+ * | myMembership            | GET /api/me/membership                                        |
+ * | startPackCheckout       | POST /api/me/packs/checkout {packageId} -> {checkoutUrl, reference} |
+ * | startMembershipCheckout | POST /api/me/membership/checkout {acceptTerms, offersOptIn}   |
+ * | cancelMembership        | POST /api/me/membership/cancel                                |
+ * | membershipCardUpdateLink| POST /api/me/membership/card-link -> {url}                    |
+ * | setOffersOptIn          | POST /api/me/offers {optIn}                                   |
+ * | adminMembers            | GET /api/admin/members                                        |
+ * | adminSendCardUpdateLink | POST /api/admin/members/{userId}/card-link                    |
+ * | adminPaymentEvents      | GET /api/admin/payments?limit=                                |
+ * | adminUpdatePaymentSettings | PATCH /api/admin/payments/settings                         |
+ *
+ * (The return route and the webhook are server only. See docs/PAYMENTS.md.)
  *
  * demoCallTool and demoReset are not implemented in http mode.
  */
@@ -53,9 +66,14 @@ import type {
   CalendarConnection,
   ClientSummary,
   ConnectorGrant,
+  CheckoutStart,
   LedgerEntry,
+  MemberSummary,
+  Membership,
   Package,
   PackRequest,
+  PaymentConfig,
+  PaymentEvent,
   Settings,
   Slot,
   User,
@@ -213,4 +231,19 @@ export const httpApi: Api = {
   adminPairing: () => call<PairingWindow>('GET', '/api/admin/connector/pairing'),
   adminOpenPairing: () => call<PairingWindow>('POST', '/api/admin/connector/pairing', {}),
   adminClosePairing: () => call<PairingWindow>('POST', '/api/admin/connector/pairing/close', {}),
+
+  paymentConfig: () => call<PaymentConfig>('GET', '/api/payments/config'),
+  myMembership: () => call<Membership>('GET', '/api/me/membership'),
+  startPackCheckout: (packageId) => call<CheckoutStart>('POST', '/api/me/packs/checkout', { packageId }),
+  startMembershipCheckout: (input) =>
+    call<CheckoutStart>('POST', '/api/me/membership/checkout', { acceptTerms: input.acceptTerms, offersOptIn: input.offersOptIn }),
+  cancelMembership: () => call<Membership>('POST', '/api/me/membership/cancel', {}),
+  membershipCardUpdateLink: () => call<{ url: string }>('POST', '/api/me/membership/card-link', {}),
+  setOffersOptIn: (optIn) => call<Membership>('POST', '/api/me/offers', { optIn }),
+  adminMembers: () => call<MemberSummary[]>('GET', '/api/admin/members'),
+  async adminSendCardUpdateLink(userId) {
+    await call<unknown>('POST', `/api/admin/members/${enc(userId)}/card-link`, {});
+  },
+  adminPaymentEvents: (limit) => call<PaymentEvent[]>('GET', `/api/admin/payments${qs({ limit })}`),
+  adminUpdatePaymentSettings: (patch) => call<PaymentConfig>('PATCH', '/api/admin/payments/settings', patch),
 };

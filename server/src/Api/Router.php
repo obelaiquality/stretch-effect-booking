@@ -68,6 +68,19 @@ final class Router implements RouteHandler
             ['POST', '/api/admin/connector/pairing', 'adminPairingOpen'],
             ['POST', '/api/admin/connector/pairing/close', 'adminPairingClose'],
             ['POST', '/api/cron/sync', 'cronSync'],
+            ['GET', '/api/payments/config', 'paymentConfig'],
+            ['GET', '/api/me/membership', 'myMembership'],
+            ['POST', '/api/me/packs/checkout', 'startPackCheckout'],
+            ['POST', '/api/me/membership/checkout', 'startMembershipCheckout'],
+            ['POST', '/api/me/membership/cancel', 'cancelMembership'],
+            ['POST', '/api/me/membership/card-link', 'membershipCardLink'],
+            ['POST', '/api/me/offers', 'setOffersOptIn'],
+            ['GET', '/api/admin/members', 'adminMembers'],
+            ['POST', '#^/api/admin/members/([0-9a-f]{16})/card-link$#', 'adminSendCardUpdateLink'],
+            ['GET', '/api/admin/payments', 'adminPaymentEvents'],
+            ['PATCH', '/api/admin/payments/settings', 'adminPaymentSettings'],
+            ['GET', '/api/payments/paystack/return', 'paystackReturn'],
+            ['POST', '/api/webhooks/paystack', 'paystackWebhook'],
         ];
     }
 
@@ -92,7 +105,7 @@ final class Router implements RouteHandler
             if ($m !== $method) {
                 continue;
             }
-            if ($method !== 'GET' && $handler !== 'cronSync' && !$this->app->auth()->checkCsrf($request->header('x-csrf-token'))) {
+            if ($method !== 'GET' && !in_array($handler, ['cronSync', 'paystackWebhook'], true) && !$this->app->auth()->checkCsrf($request->header('x-csrf-token'))) {
                 throw new DomainError('forbidden', 'Missing or invalid CSRF token. Reload the page and try again.');
             }
             return $this->{$handler}(...$args);
@@ -268,7 +281,7 @@ final class Router implements RouteHandler
 
     private function packages(): HttpResponse
     {
-        return $this->ok($this->app->credits()->packages());
+        return $this->ok($this->app->payments()->withMemberPrices($this->app->credits()->packages()));
     }
 
     private function settings(): HttpResponse
@@ -309,7 +322,10 @@ final class Router implements RouteHandler
     private function requestPack(): HttpResponse
     {
         $u = $this->user();
-        $pack = $this->app->credits()->requestPack((string) $u['id'], (string) $this->in()->str('packageId', 1, 20));
+        $uid = (string) $u['id'];
+        // Same price as the payment page: the member price while it applies.
+        $pack = $this->app->credits()->requestPack($uid, (string) $this->in()->str('packageId', 1, 20),
+            fn (int $price): int => $this->app->payments()->priceFor($uid, $price));
         return $this->ok($pack, 201);
     }
 
@@ -543,5 +559,90 @@ final class Router implements RouteHandler
             throw new DomainError('forbidden', 'Invalid cron token.');
         }
         return $this->ok(['ok' => true] + $this->app->maintenance()->run());
+    }
+
+    // ---------- payments and membership (docs/PAYMENTS.md) ----------
+
+    private function paymentConfig(): HttpResponse
+    {
+        return $this->ok($this->app->payments()->config());
+    }
+
+    private function myMembership(): HttpResponse
+    {
+        return $this->ok($this->app->payments()->membership((string) $this->user()['id']));
+    }
+
+    /** The body carries only the package id: an amount sent by the browser is never read. */
+    private function startPackCheckout(): HttpResponse
+    {
+        $u = $this->user();
+        return $this->ok($this->app->payments()->startPackCheckout($u, (string) $this->in()->str('packageId', 1, 20)), 201);
+    }
+
+    private function startMembershipCheckout(): HttpResponse
+    {
+        $u = $this->user();
+        $in = $this->in();
+        return $this->ok($this->app->payments()->startMembershipCheckout($u, $in->bool('acceptTerms') === true, $in->bool('offersOptIn', false) === true), 201);
+    }
+
+    private function cancelMembership(): HttpResponse
+    {
+        return $this->ok($this->app->payments()->cancelMembership((string) $this->user()['id']));
+    }
+
+    private function membershipCardLink(): HttpResponse
+    {
+        return $this->ok(['url' => $this->app->payments()->cardUpdateLink((string) $this->user()['id'])]);
+    }
+
+    private function setOffersOptIn(): HttpResponse
+    {
+        $u = $this->user();
+        return $this->ok($this->app->payments()->setOffersOptIn((string) $u['id'], $this->in()->bool('optIn') === true));
+    }
+
+    private function adminMembers(): HttpResponse
+    {
+        $this->owner();
+        return $this->ok($this->app->payments()->members());
+    }
+
+    private function adminSendCardUpdateLink(string $userId): HttpResponse
+    {
+        $o = $this->owner();
+        $this->app->payments()->sendCardUpdateEmail($userId);
+        $this->adminAudit_((string) $o['id'], 'payments.card_link', ['memberId' => $userId], 'Card-update link sent to a member');
+        return $this->ok(['ok' => true]);
+    }
+
+    private function adminPaymentEvents(): HttpResponse
+    {
+        $this->owner();
+        $limit = $this->q()->has('limit') ? (int) $this->req->query['limit'] : 100;
+        return $this->ok($this->app->payments()->events($limit));
+    }
+
+    private function adminPaymentSettings(): HttpResponse
+    {
+        $o = $this->owner();
+        $patch = $this->body();
+        $cfg = $this->app->payments()->updateSettings($patch);
+        $this->adminAudit_((string) $o['id'], 'payments.settings', ['keys' => array_keys($patch)], 'Payment settings updated');
+        return $this->ok($cfg);
+    }
+
+    /** Where Paystack sends the browser after the payment page. Only known references are looked at; the target is built from base_url. */
+    private function paystackReturn(): HttpResponse
+    {
+        $q = $this->req->query;
+        $ref = ($q['reference'] ?? '') !== '' ? $q['reference'] : ($q['trxref'] ?? '');
+        return HttpResponse::redirect($this->app->payments()->handleReturn((string) $ref, $this->req->ip));
+    }
+
+    private function paystackWebhook(): HttpResponse
+    {
+        return $this->app->paystackWebhook()->handle($this->req);
     }
 }
