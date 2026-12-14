@@ -60,7 +60,7 @@ final class FakePaystackTransport implements HttpTransport
     /** @param array<string,mixed> $data @return array{status:int,body:string} */
     private function ok(array $data): array
     {
-        return ['status' => 200, 'body' => json_encode(['status' => true, 'message' => 'ok', 'data' => $data])];
+        return ['status' => 200, 'body' => json_encode(['status' => true, 'message' => 'ok', 'data' => $data], JSON_INVALID_UTF8_SUBSTITUTE | JSON_PARTIAL_OUTPUT_ON_ERROR)];
     }
 
     /** @return array{status:int,body:string} */
