@@ -214,7 +214,11 @@ function MembershipInner() {
           <h2 className="h3" style={{ margin: 0 }}>What you get</h2>
           <ul className="tse-benefits">
             <li>A member price on session packs: {mc.discountPercent}% off.</li>
-            <li>It starts after {mc.memberPriceAfterPaidMonths} paid {mc.memberPriceAfterPaidMonths === 1 ? 'month' : 'months'}.</li>
+            <li>
+              {mc.memberPriceAfterPaidMonths <= 1
+                ? 'It starts with your first payment.'
+                : `It starts after ${mc.memberPriceAfterPaidMonths} paid months.`}
+            </li>
             <li>{money(mc.priceZar)} a month by card. Cancel any time in the app.</li>
           </ul>
           <p className="small muted" style={{ margin: 0 }}>Example terms for the demo. Ivan decides the real discount and price.</p>
