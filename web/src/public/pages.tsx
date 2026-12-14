@@ -162,7 +162,7 @@ export const FAQ: Question[] = [
   },
   {
     q: 'What does a session cost?',
-    a: `${BUSINESS.packages.map((p) => `${p.name}: ${formatRand(p.priceZar)}`).join('. ')}. A new client's first session is ${BUSINESS.firstSessionDiscountPercent}% off (${firstPrice}).`,
+    a: `${BUSINESS.packages.map((p) => `${p.name}: ${formatRand(p.priceZar)}`).join('. ')}. A new client's first session is ${BUSINESS.firstSessionDiscountPercent}% off (${firstPrice}).${IS_DEMO ? ' These are example prices for this demo.' : ''}`,
   },
   {
     q: 'How do I book?',
