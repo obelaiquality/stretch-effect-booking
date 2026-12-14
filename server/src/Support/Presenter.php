@@ -70,6 +70,9 @@ final class Presenter
         if ($r['payment_reference'] !== null) {
             $p['paymentReference'] = (string) $r['payment_reference'];
         }
+        if (($r['pay_method'] ?? 'manual') === 'online') {
+            $p['payMethod'] = 'online'; // 'manual' is the contract default and is left out, so existing output (and the ChatGPT tools) stay as they were
+        }
         return $p;
     }
 

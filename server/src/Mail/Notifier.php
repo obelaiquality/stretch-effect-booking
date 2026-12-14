@@ -36,6 +36,24 @@ final class Notifier
         ], $line));
     }
 
+    /**
+     * A monthly membership payment failed. $url is the provider's card-update page (null when it could not be fetched).
+     * @param array<string,mixed> $user
+     */
+    public function cardUpdate(array $user, ?string $url): void
+    {
+        $line = $url !== null
+            ? 'Please replace your card here so your membership can continue: ' . $url
+            : 'Please sign in, open My membership and choose "Update card" so your membership can continue.';
+        $text = "Hi {$user['name']},\n\nWe could not take your monthly membership payment.\n\n$line\n\nYour member price stays until the end of the month you have paid for.\n\n{$this->businessName}\n";
+        $e = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $link = $url !== null ? '<p><a href="' . $e($url) . '">Update your card</a></p>' : '<p>' . $e($line) . '</p>';
+        $html = '<!doctype html><html><body style="font-family:Arial,Helvetica,sans-serif;color:#111;max-width:520px">'
+            . '<h2 style="margin:0 0 12px">We could not take your membership payment</h2><p>Hi ' . $e((string) $user['name']) . ',</p>' . $link
+            . '<p>Your member price stays until the end of the month you have paid for.</p><p style="color:#666">' . $e($this->businessName) . '</p></body></html>';
+        $this->send((string) $user['email'], 'Please update your card - ' . $this->businessName, $text, $html);
+    }
+
     private static function when(string $dbUtc): string
     {
         return Time::fromDb($dbUtc)->setTimezone(Time::tz())->format('l j F Y \a\t H:i');

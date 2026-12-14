@@ -13,6 +13,10 @@ use StretchEffect\Mail\NativeMailer;
 use StretchEffect\Mail\NullMailer;
 use StretchEffect\Mail\Notifier;
 use StretchEffect\Mail\SmtpMailer;
+use StretchEffect\Payments\PaymentApplier;
+use StretchEffect\Payments\PaymentService;
+use StretchEffect\Payments\PaymentSettings;
+use StretchEffect\Payments\PaystackWebhook;
 use StretchEffect\Services\AuditLog;
 use StretchEffect\Services\AuthService;
 use StretchEffect\Services\BookingService;
@@ -30,6 +34,7 @@ use StretchEffect\Session\SessionStore;
  * Options (all optional, used by tests/CLI):
  *   'session'   SessionStore   default NativeSession (server/var/sessions)
  *   'transport' HttpTransport  default CurlTransport
+ *   'paystack_transport' HttpTransport  default CurlTransport (kept apart from the Google one so a fake of one never answers the other)
  *   'mailer'    Mailer         default by config (NullMailer in dev without SMTP)
  *   'now'       DateTimeImmutable|string  freeze the clock
  *   'varDir'    string         default <server>/var
@@ -184,9 +189,28 @@ final class App implements Services
         return $this->lazy(GrantService::class, fn () => new GrantService($this->db()));
     }
 
+    public function paymentSettings(): PaymentSettings
+    {
+        return $this->lazy(PaymentSettings::class, fn () => new PaymentSettings($this->db(), $this->config));
+    }
+
+    public function payments(): PaymentService
+    {
+        return $this->lazy(PaymentService::class, fn () => new PaymentService(
+            $this->db(), $this->config, $this->crypto(), $this->paymentSettings(),
+            new PaymentApplier($this->db(), $this->paymentSettings(), $this->credits(), $this->crypto()),
+            $this->notifier(), $this->rateLimiter(), $this->options['paystack_transport'] ?? new CurlTransport(),
+        ));
+    }
+
+    public function paystackWebhook(): PaystackWebhook
+    {
+        return $this->lazy(PaystackWebhook::class, fn () => new PaystackWebhook($this->paymentSettings(), $this->payments()->applier(), $this->payments()));
+    }
+
     public function maintenance(): Maintenance
     {
-        return $this->lazy(Maintenance::class, fn () => new Maintenance($this->db(), $this->settings(), $this->google(), $this->varDir() . '/sessions'));
+        return $this->lazy(Maintenance::class, fn () => new Maintenance($this->db(), $this->settings(), $this->google(), $this->varDir() . '/sessions', $this->payments()));
     }
 
     public function now(): DateTimeImmutable

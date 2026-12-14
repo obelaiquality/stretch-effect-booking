@@ -6,6 +6,7 @@ namespace StretchEffect\Services;
 use StretchEffect\Db;
 use StretchEffect\Google\GoogleCalendar;
 use StretchEffect\OAuth\ClientRegistry;
+use StretchEffect\Payments\PaymentService;
 use StretchEffect\Session\NativeSession;
 use StretchEffect\Support\Log;
 use StretchEffect\Support\Time;
@@ -18,6 +19,7 @@ final class Maintenance
         private readonly SettingsService $settings,
         private readonly GoogleCalendar $google,
         private readonly ?string $sessionPath = null,
+        private readonly ?PaymentService $payments = null,
     ) {
     }
 
@@ -34,6 +36,14 @@ final class Maintenance
             } catch (\Throwable $e) {
                 Log::error('Cron calendar sync failed: ' . $e->getMessage());
                 $out['calendar'] = 'error';
+            }
+        }
+        if ($this->payments !== null) {
+            try {
+                $out['payments'] = $this->payments->reconcile();
+            } catch (\Throwable $e) {
+                Log::error('Cron payment reconcile failed: ' . $e->getMessage());
+                $out['payments'] = 'error';
             }
         }
         $out['cleaned'] = $this->cleanup();
